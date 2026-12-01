@@ -846,7 +846,7 @@ def _unquote(str value) -> str:
     if value !~ m/\A(?:[^%]|%[0-9A-Fa-f]{2})*\z/s:
         raise ValueError("invalid Redis URL percent escape")
     try:
-        return str(bytes(url.unquote(value)), "utf-8")
+        return str(bytes(url.unquote(value, "strict")), "utf-8")
     except Exception:
         raise ValueError("invalid Redis URL UTF-8")
 
