@@ -13,7 +13,7 @@ def main():
         conn.set_value(key, bytes("hello"), px=60000)
         match conn.get(key):
             case Optional.Some(value):
-                if str(value) != "hello":
+                if str(value, "utf-8") != "hello":
                     raise ValueError("unexpected UTF-8 value")
             case Optional.None:
                 raise ValueError("missing example value")
