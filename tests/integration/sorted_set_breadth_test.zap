@@ -275,7 +275,7 @@ def wake_sorted_pop(redis.Options cfg, int64 client_id, bytes key, bytes member)
             )
             match state:
                 case redis.Reply.Bulk(data):
-                    if str(data) =~ m/(?:\A| )flags=[^ ]*b/:
+                    if str(data, "utf-8") =~ m/(?:\A| )flags=[^ ]*b/:
                         producer.zadd(key, {member: 2.5})
                         return
                 case _:

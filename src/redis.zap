@@ -532,7 +532,7 @@ def _parse3(bytes data, int64 start, int64 limit, int64 depth) -> Decoded3:
     if tag == 40:
         auto text = ""
         try:
-            text = str(raw)
+            text = str(raw, "utf-8")
         except Exception:
             return _invalid3("invalid RESP3 big-number text")
         if text !~ m/\A[+-]?[0-9]+\z/:
@@ -647,21 +647,29 @@ def resp3_reader(int64 max_frame = 16777216, int64 max_depth = 64) -> Resp3Reade
     return Resp3Reader(max_frame, max_depth, b"")
 
 # Zap user exceptions carry a string message and have Exception as their parent.
+# The catchable-error model (zapc catchable-error wave) requires every type that
+# is raised or caught to be declared `@exception`.
+@exception
 struct ResponseError:
     str message
 
+@exception
 struct ProtocolError:
     str message
 
+@exception
 struct ConnectionError:
     str message
 
+@exception
 struct ConnectTimeout:
     str message
 
+@exception
 struct CommandTimeout:
     str message
 
+@exception
 struct BusyError:
     str message
 
@@ -677,7 +685,7 @@ def error_prefix(bytes raw) -> bytes:
 
 def _error_text(bytes raw) -> str:
     try:
-        return str(raw)
+        return str(raw, "utf-8")
     except Exception:
         return "Redis server error (hex): " + hex.encode(raw)
 
@@ -838,7 +846,7 @@ def _unquote(str value) -> str:
     if value !~ m/\A(?:[^%]|%[0-9A-Fa-f]{2})*\z/s:
         raise ValueError("invalid Redis URL percent escape")
     try:
-        return str(bytes(url.unquote(value)))
+        return str(bytes(url.unquote(value, "strict")), "utf-8")
     except Exception:
         raise ValueError("invalid Redis URL UTF-8")
 
@@ -874,7 +882,7 @@ def parse_url(str address) -> Options:
         if raw_host[0] == 91:
             ipv6 = True
             raw_host = raw_host[1:len(raw_host) - 1]
-        host = _unquote(str(raw_host))
+        host = _unquote(str(raw_host, "utf-8"))
         if ipv6:
             if host.find(":") < 0:
                 raise ValueError("invalid Redis URL IPv6 host")
@@ -934,7 +942,7 @@ def parse_url(str address) -> Options:
 
 def _endpoint_options(Options config, RedisEndpoint endpoint) -> Options:
     auto cfg = options(
-        str(endpoint.host),
+        str(endpoint.host, "utf-8"),
         endpoint.port,
         config.database,
         config.username,
@@ -966,7 +974,7 @@ def _sentinel_master_reply(Reply reply) -> RedisEndpoint:
                 raise ProtocolError("Sentinel returned an invalid primary host")
             auto port_text = ""
             try:
-                port_text = str(_required_bulk(parts[1]))
+                port_text = str(_required_bulk(parts[1]), "utf-8")
             except Exception:
                 raise ProtocolError("Sentinel returned an invalid primary port")
             auto port = _uint(port_text, 65535)
@@ -1279,7 +1287,7 @@ def _score_value(Reply reply) -> float64:
     auto raw = _required_bulk(reply)
     auto text = ""
     try:
-        text = str(raw)
+        text = str(raw, "utf-8")
     except Exception:
         raise ProtocolError("Redis score is not UTF-8 decimal text")
     if text == "inf" or text == "+inf":
@@ -1878,7 +1886,7 @@ def _info_value(bytes data) -> InfoValue:
         except ValueError:
             auto ignored = 0
         try:
-            auto text = str(data)
+            auto text = str(data, "utf-8")
             # Preserve integers that exceed the signed integer range exactly.
             if text =~ m/\A[+-]?[0-9]+\z/:
                 return InfoValue.Text(data)
@@ -2562,7 +2570,7 @@ def _command_name(list[bytes] args) -> str:
     if len(args) == 0:
         raise ValueError("a Redis command must have at least one argument")
     try:
-        return str(args[0]).upper()
+        return str(args[0], "utf-8").upper()
     except Exception:
         return ""
 
@@ -2852,7 +2860,7 @@ def _stream_component(str part) -> bool:
 def _stream_id_valid(bytes raw) -> bool:
     auto text = ""
     try:
-        text = str(raw)
+        text = str(raw, "utf-8")
     except Exception:
         return False
     auto parsed = text =~ m/\A(?<ms>0|[1-9][0-9]*)-(?<seq>0|[1-9][0-9]*)\z/
@@ -2876,7 +2884,7 @@ def _stream_position(bytes raw, bool allow_dollar):
         return
     auto text = ""
     try:
-        text = str(raw)
+        text = str(raw, "utf-8")
     except Exception:
         raise ValueError("Invalid Redis stream ID")
     if not _stream_component(text):
@@ -3087,7 +3095,7 @@ def _append_stream_number(list[bytes] args, bytes option, Optional[int64] value)
     if value.is_some():
         auto number = value.unwrap()
         if number < 0:
-            raise ValueError("Redis stream option must not be negative: " + str(option))
+            raise ValueError("Redis stream option must not be negative: " + str(option, "utf-8"))
         args.append(option)
         args.append(bytes(str(number)))
 
@@ -3103,12 +3111,12 @@ struct _ReplyFields:
         while i < len(self.values):
             if _required_bulk(self.values[i]) == name:
                 if found:
-                    raise ProtocolError("Duplicate " + self.context + " field " + str(name))
+                    raise ProtocolError("Duplicate " + self.context + " field " + str(name, "utf-8"))
                 value = self.values[i + 1]
                 found = True
             i = i + 2
         if required and not found:
-            raise ProtocolError("Missing " + self.context + " field " + str(name))
+            raise ProtocolError("Missing " + self.context + " field " + str(name, "utf-8"))
         return value
 
 def _stream_info_fields(Reply reply) -> _ReplyFields:
@@ -3270,7 +3278,7 @@ def _stream_pending_count(Reply reply) -> int64:
         case Reply.Bulk(data):
             auto text = ""
             try:
-                text = str(data)
+                text = str(data, "utf-8")
             except Exception:
                 raise ProtocolError("Invalid XPENDING consumer count")
             if not _stream_component(text):
@@ -5883,7 +5891,7 @@ def _cluster_discover(list[Options] seeds) -> list[ClusterSlotRange]:
 def _cluster_redirect(bytes error, int64 expected_slot) -> ClusterRedirect:
     auto text = ""
     try:
-        text = str(error)
+        text = str(error, "utf-8")
     except Exception:
         raise ProtocolError("Malformed Redis Cluster redirection")
     if text !~ m/\A(?:MOVED|ASK)(?:\s|\z)/:
@@ -6232,12 +6240,15 @@ struct ClusterClient:
 def _cluster_single_key_command(bytes command) -> bool:
     return command == b"APPEND" or command == b"DECR" or command == b"DECRBY" or command == b"EXPIRE" or command == b"EXPIREAT" or command == b"GET" or command == b"GETDEL" or command == b"GETEX" or command == b"GETRANGE" or command == b"GETSET" or command == b"HDEL" or command == b"HEXISTS" or command == b"HGET" or command == b"HGETALL" or command == b"HINCRBY" or command == b"HINCRBYFLOAT" or command == b"HKEYS" or command == b"HLEN" or command == b"HMGET" or command == b"HSET" or command == b"HSETNX" or command == b"HSTRLEN" or command == b"HVALS" or command == b"INCR" or command == b"INCRBY" or command == b"INCRBYFLOAT" or command == b"LINDEX" or command == b"LINSERT" or command == b"LLEN" or command == b"LPOP" or command == b"LPOS" or command == b"LPUSH" or command == b"LPUSHX" or command == b"LRANGE" or command == b"LREM" or command == b"LSET" or command == b"LTRIM" or command == b"PERSIST" or command == b"PEXPIRE" or command == b"PEXPIREAT" or command == b"PTTL" or command == b"RESTORE" or command == b"RPOP" or command == b"RPUSH" or command == b"RPUSHX" or command == b"SADD" or command == b"SCARD" or command == b"SET" or command == b"SETEX" or command == b"SETNX" or command == b"SETRANGE" or command == b"SISMEMBER" or command == b"SMEMBERS" or command == b"SMISMEMBER" or command == b"SPOP" or command == b"SRANDMEMBER" or command == b"SREM" or command == b"SPUBLISH" or command == b"STRLEN" or command == b"SUBSTR" or command == b"TTL" or command == b"TYPE" or command == b"XADD" or command == b"XDEL" or command == b"XLEN" or command == b"XPENDING" or command == b"XRANGE" or command == b"XREVRANGE" or command == b"ZADD" or command == b"ZCARD" or command == b"ZCOUNT" or command == b"ZINCRBY" or command == b"ZLEXCOUNT" or command == b"ZMSCORE" or command == b"ZPOPMAX" or command == b"ZPOPMIN" or command == b"ZRANGE" or command == b"ZRANGEBYLEX" or command == b"ZRANGEBYSCORE" or command == b"ZRANK" or command == b"ZREM" or command == b"ZREVRANGE" or command == b"ZREVRANGEBYLEX" or command == b"ZREVRANGEBYSCORE" or command == b"ZREVRANK" or command == b"ZSCAN" or command == b"ZSCORE"
 
+@exception
 struct PoolClosed:
     str message
 
+@exception
 struct PoolTimeout:
     str message
 
+@exception
 struct LeaseError:
     str message
 
