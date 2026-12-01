@@ -647,21 +647,29 @@ def resp3_reader(int64 max_frame = 16777216, int64 max_depth = 64) -> Resp3Reade
     return Resp3Reader(max_frame, max_depth, b"")
 
 # Zap user exceptions carry a string message and have Exception as their parent.
+# The catchable-error model (zapc catchable-error wave) requires every type that
+# is raised or caught to be declared `@exception`.
+@exception
 struct ResponseError:
     str message
 
+@exception
 struct ProtocolError:
     str message
 
+@exception
 struct ConnectionError:
     str message
 
+@exception
 struct ConnectTimeout:
     str message
 
+@exception
 struct CommandTimeout:
     str message
 
+@exception
 struct BusyError:
     str message
 
@@ -6232,12 +6240,15 @@ struct ClusterClient:
 def _cluster_single_key_command(bytes command) -> bool:
     return command == b"APPEND" or command == b"DECR" or command == b"DECRBY" or command == b"EXPIRE" or command == b"EXPIREAT" or command == b"GET" or command == b"GETDEL" or command == b"GETEX" or command == b"GETRANGE" or command == b"GETSET" or command == b"HDEL" or command == b"HEXISTS" or command == b"HGET" or command == b"HGETALL" or command == b"HINCRBY" or command == b"HINCRBYFLOAT" or command == b"HKEYS" or command == b"HLEN" or command == b"HMGET" or command == b"HSET" or command == b"HSETNX" or command == b"HSTRLEN" or command == b"HVALS" or command == b"INCR" or command == b"INCRBY" or command == b"INCRBYFLOAT" or command == b"LINDEX" or command == b"LINSERT" or command == b"LLEN" or command == b"LPOP" or command == b"LPOS" or command == b"LPUSH" or command == b"LPUSHX" or command == b"LRANGE" or command == b"LREM" or command == b"LSET" or command == b"LTRIM" or command == b"PERSIST" or command == b"PEXPIRE" or command == b"PEXPIREAT" or command == b"PTTL" or command == b"RESTORE" or command == b"RPOP" or command == b"RPUSH" or command == b"RPUSHX" or command == b"SADD" or command == b"SCARD" or command == b"SET" or command == b"SETEX" or command == b"SETNX" or command == b"SETRANGE" or command == b"SISMEMBER" or command == b"SMEMBERS" or command == b"SMISMEMBER" or command == b"SPOP" or command == b"SRANDMEMBER" or command == b"SREM" or command == b"SPUBLISH" or command == b"STRLEN" or command == b"SUBSTR" or command == b"TTL" or command == b"TYPE" or command == b"XADD" or command == b"XDEL" or command == b"XLEN" or command == b"XPENDING" or command == b"XRANGE" or command == b"XREVRANGE" or command == b"ZADD" or command == b"ZCARD" or command == b"ZCOUNT" or command == b"ZINCRBY" or command == b"ZLEXCOUNT" or command == b"ZMSCORE" or command == b"ZPOPMAX" or command == b"ZPOPMIN" or command == b"ZRANGE" or command == b"ZRANGEBYLEX" or command == b"ZRANGEBYSCORE" or command == b"ZRANK" or command == b"ZREM" or command == b"ZREVRANGE" or command == b"ZREVRANGEBYLEX" or command == b"ZREVRANGEBYSCORE" or command == b"ZREVRANK" or command == b"ZSCAN" or command == b"ZSCORE"
 
+@exception
 struct PoolClosed:
     str message
 
+@exception
 struct PoolTimeout:
     str message
 
+@exception
 struct LeaseError:
     str message
 

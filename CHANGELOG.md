@@ -48,3 +48,7 @@ is created by this change.
   Cluster-redirect site, so decoded text is real text (not a `b'...'` repr) and
   invalid-UTF-8 fallbacks stay reachable after the core one-arg `str(bytes)`
   change (#83).
+- Declare every raised/caught error type (`ResponseError`, `ProtocolError`,
+  `ConnectionError`, `ConnectTimeout`, `CommandTimeout`, `BusyError`,
+  `PoolClosed`, `PoolTimeout`, `LeaseError`) `@exception` so the package
+  compiles under the catchable-error model (#82).
