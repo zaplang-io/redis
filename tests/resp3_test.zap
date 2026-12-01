@@ -41,7 +41,7 @@ def signature(redis.Resp3 value) -> str:
                 return "double:nan"
             return "double:" + format(n, ".17g")
         case redis.Resp3.BigNumber(decimal):
-            return "big:" + str(decimal)
+            return "big:" + str(decimal, "utf-8")
         case redis.Resp3.BlobError(data):
             return "blob-error:" + hex.encode(data)
         case redis.Resp3.Verbatim(kind, data):

@@ -36,11 +36,16 @@ def url_decoding():
     auto ascii_host = redis.parse_url("redis://cache.internal:6381")
     check(ascii_host.host == "cache.internal", "ascii host decoded as text")
 
-    # Multibyte userinfo and query values decode as text as well.
-    auto creds = redis.parse_url("redis://%C3%A9ric:p%C3%A4ss@localhost?client_name=caf%C3%A9")
+    # Multibyte userinfo decodes as text as well (username/password are not
+    # restricted to ASCII, unlike client_name). This exercises the _unquote
+    # decode on percent-escaped multibyte input.
+    auto creds = redis.parse_url("redis://%C3%A9ric:p%C3%A4ss@localhost")
     check(creds.username == "éric", "multibyte username decoded")
     check(creds.password == "päss", "multibyte password decoded")
-    check(creds.client_name == "café", "multibyte query value decoded")
+
+    # An ASCII percent-escaped query value still round-trips through _unquote.
+    auto named = redis.parse_url("redis://localhost?client_name=worker%2D1")
+    check(named.client_name == "worker-1", "percent-escaped query value decoded")
 
     # Invalid UTF-8 in the host must raise ValueError: the `except` branch that
     # reports "invalid Redis URL UTF-8" is only reachable with the strict decode.
