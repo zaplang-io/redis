@@ -7,7 +7,7 @@ def wait_blocked(redis.Connection observer, int64 id):
         auto reply = observer.execute([b"CLIENT", b"LIST", b"ID", bytes(str(id))])
         match reply:
             case redis.Reply.Bulk(data):
-                if str(data) =~ m/(?:\A| )flags=[^ ]*b/:
+                if str(data, "utf-8") =~ m/(?:\A| )flags=[^ ]*b/:
                     return
             case _:
                 raise ValueError("expected CLIENT LIST text")

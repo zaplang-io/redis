@@ -40,7 +40,7 @@ struct Fixture:
             auto reply = conn.execute([b"INFO", b"server"])
             match reply:
                 case redis.Reply.Bulk(data):
-                    auto info = str(data)
+                    auto info = str(data, "utf-8")
                     auto version = info =~ m/^redis_version:(?<version>[^\r\n]+)\r?$/m
                     if not version:
                         raise ValueError("server version is missing")

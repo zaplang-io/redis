@@ -8,7 +8,7 @@ def pair_value(list[redis.KeyValue] pairs, bytes name) -> bytes:
     for pair in pairs:
         if pair.key == name:
             return pair.value
-    raise ValueError("Missing key/value field " + str(name))
+    raise ValueError("Missing key/value field " + str(name, "utf-8"))
 
 def info_field(redis.ServerInfo result, bytes section_name, bytes name) -> redis.InfoValue:
     for section in result.sections:
@@ -16,7 +16,7 @@ def info_field(redis.ServerInfo result, bytes section_name, bytes name) -> redis
             for field in section.fields:
                 if field.name == name:
                     return field.value
-    raise ValueError("Missing INFO field " + str(name))
+    raise ValueError("Missing INFO field " + str(name, "utf-8"))
 
 def count_commands(redis.Connection conn) -> int64:
     match info_field(conn.info(b"stats"), b"Stats", b"total_commands_processed"):
