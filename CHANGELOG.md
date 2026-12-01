@@ -43,3 +43,8 @@ is created by this change.
   a supported multi-key command subset.
 - Executable consumer examples, path/static-registry installation tests, the latest
   Zap image and pinned Redis server versions in CI, and version/tag release preflight.
+- Decode reply text with explicit `str(bytes, "utf-8")` at every RESP error,
+  URL, RESP3 big-number/double, INFO, command-name, Sentinel, stream-ID, and
+  Cluster-redirect site, so decoded text is real text (not a `b'...'` repr) and
+  invalid-UTF-8 fallbacks stay reachable after the core one-arg `str(bytes)`
+  change (#83).

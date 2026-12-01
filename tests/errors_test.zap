@@ -60,7 +60,8 @@ def response_errors():
         bytes want = errors[i]
         check(conn.last_error() == want, "lossless server error")
         if i < 4:
-            check(message == str(want), "original server message")
+            # The client decodes UTF-8 error text as real text, not a b'...' repr.
+            check(message == str(want, "utf-8"), "original server message")
         else:
             check(
                 message == "Redis server error (hex): " + hex.encode(want),
